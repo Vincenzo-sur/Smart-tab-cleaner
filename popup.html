@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Tab Cleaner</title>
+  <style>
+    :root {
+      --google-blue: #1a73e8;
+      --google-red: #ea4335;
+      --google-green: #34a853;
+      --text-main: #3c4043;
+      --text-sub: #5f6368;
+      --bg-gray: #f8f9fa;
+      --border-color: #dadce0;
+      --card-bg: white;
+    }
+
+    /* Dark Mode Support */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-gray: #202124;
+        --card-bg: #292a2d;
+        --text-main: #e8eaed;
+        --text-sub: #9aa0a6;
+        --border-color: #3c4043;
+      }
+    }
+
+    body {
+      width: 360px;
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    /* Header Styling */
+    .header {
+      background: var(--card-bg);
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .header img { width: 42px; height: 42px; margin-bottom: 4px; }
+    .header h1 { font-size: 18px; margin: 0; font-weight: 500; }
+
+    /* Dashboard Stats */
+    .stats-container { display: flex; gap: 12px; padding: 16px; }
+    .stat-card {
+      flex: 1;
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      text-align: center;
+    }
+    .stat-value { display: block; font-size: 22px; font-weight: bold; color: var(--google-blue); }
+    .stat-label { font-size: 10px; text-transform: uppercase; color: var(--text-sub); font-weight: 600; }
+
+    /* Review Area for Advanced Detection */
+    #duplicate-review-area {
+      display: none;
+      padding: 0 16px 16px;
+      animation: fadeIn 0.3s ease-in;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    #duplicate-list {
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px;
+      margin: 8px 0;
+    }
+    .review-header { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Buttons and UI Elements */
+    .section-label { padding: 0 16px 8px; font-size: 11px; font-weight: 600; color: var(--text-sub); text-transform: uppercase; }
+    .button-group { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    button:hover { background-color: rgba(66, 133, 244, 0.08); border-color: var(--google-blue); }
+    button.primary { background: var(--google-blue); color: white; border: none; }
+    button.danger { background: var(--google-red); color: white; border: none; margin-top: 5px; }
+    
+    .icon-emoji { font-size: 18px; }
+    footer { padding: 12px; text-align: center; font-size: 11px; color: var(--text-sub); border-top: 1px solid var(--border-color); }
+
+    /* Scrollbar Styling */
+    #duplicate-list::-webkit-scrollbar { width: 6px; }
+    #duplicate-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <img src="icons/icon48.png" alt="Logo">
+    <h1>Smart Tab Cleaner</h1>
+  </div>
+
+  <div class="stats-container">
+    <div class="stat-card">
+      <span class="stat-value" id="total-tabs">0</span>
+      <span class="stat-label">Total Tabs</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="dupe-count" style="color: var(--google-red);">0</span>
+      <span class="stat-label">Duplicates</span>
+    </div>
+  </div>
+
+  <div id="duplicate-review-area">
+    <div class="review-header">
+      <span class="section-label" style="padding:0;">Review Duplicates</span>
+      <label style="font-size: 11px; color: var(--google-blue); cursor: pointer;">
+        <input type="checkbox" id="select-all-dupes" checked> Select All
+      </label>
+    </div>
+    <div id="duplicate-list">
+      </div>
+    <button id="confirm-close-dupes" class="danger">
+      <span class="icon-emoji">🗑️</span> Close Selected Tabs
+    </button>
+  </div>
+
+  <div class="section-label">Cleanup Actions</div>
+  <div class="button-group">
+    <button id="close-dupes" class="primary">
+      <span class="icon-emoji">🧹</span> Scan for Duplicates
+    </button>
+    <button id="close-inactive">
+      <span class="icon-emoji">⏰</span> Close Inactive (30m+)
+    </button>
+  </div>
+
+  <div class="section-label">Organization</div>
+  <div class="button-group">
+    <button id="group-tabs">
+      <span class="icon-emoji">📁</span> Smart Group Category
+    </button>
+    <button id="sort-domain">
+      <span class="icon-emoji">🔍</span> Sort by Domain
+    </button>
+  </div>
+  <div class="section-label">Security</div>
+<div class="button-group">
+  <button id="check-security" style="background: var(--card-bg); border-color: #fbbc04;">
+    <span class="icon-emoji">🛡️</span> Scan for Suspicious Domains
+  </button>
+</div>
+
+<div id="security-report" style="display:none; padding: 0 16px 16px;">
+  <div class="section-label" style="color: var(--google-red);">Suspicious Tabs Found</div>
+  <div id="suspicious-list" style="background: #fff0f0; border: 1px solid var(--google-red); border-radius: 8px; padding: 10px; font-size: 12px; color: #b71c1c;">
+    </div>
+</div>
+
+  <footer>Made for efficient browsing</footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
